@@ -19,9 +19,8 @@ namespace OnlineExamSystem.Infrastructure.Persistence.DbContext
 
             var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();
 
-            optionsBuilder.UseSqlServer(configuration.GetConnectionString("DefaultConnection"));
-
-
+            var connectionString = PostgresConnectionHelper.ResolveConnectionString(configuration);
+            optionsBuilder.UseNpgsql(connectionString);
 
             return new ApplicationDbContext(optionsBuilder.Options);
         }
