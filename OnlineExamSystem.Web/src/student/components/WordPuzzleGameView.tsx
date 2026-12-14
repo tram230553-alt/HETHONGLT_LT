@@ -176,6 +176,7 @@ const STRAIGHT_DIRECTIONS: [number, number][] = [
 
 const FIXED_GRID_SIZE = 6;
 const FILLER_LETTERS = "AABCDEEEGHIKLMNNNOOPPQRSTTUUVXY";
+const FILLER_DIGITS = "0123456789";
 
 function buildOrthogonalZigZagPath(wordLen: number, size: number): [number, number][] | null {
     // Tạo đường zíc-zắc gồm các đoạn thẳng ngang/dọc vuông góc 90° (cho phép cả tiến và lùi, KHÔNG đi chéo / không tự cắt X)
@@ -323,6 +324,10 @@ function generatePuzzleGrid(targetWord: string): { grid: Cell[][]; path: [number
         pathMap.set(`${r},${c}`, idx);
     });
 
+    // Nếu đáp án hoàn toàn là chữ số -> chỉ điền số (0-9) vào bảng, không chèn chữ cái; ngược lại chỉ điền chữ cái
+    const isNumericAnswer = /^\d+$/.test(cleaned);
+    const fillerPool = isNumericAnswer ? FILLER_DIGITS : FILLER_LETTERS;
+
     const grid: Cell[][] = [];
     for (let r = 0; r < size; r++) {
         const rowCells: Cell[] = [];
@@ -331,7 +336,7 @@ function generatePuzzleGrid(targetWord: string): { grid: Cell[][]; path: [number
             const targetIdx = pathMap.get(`${r},${c}`);
             let char = matrix[r][c];
             if (!char) {
-                char = FILLER_LETTERS[Math.floor(Math.random() * FILLER_LETTERS.length)];
+                char = fillerPool[Math.floor(Math.random() * fillerPool.length)];
             }
             const color = PASTEL_COLORS[(r * size + c) % PASTEL_COLORS.length];
             rowCells.push({
@@ -684,7 +689,7 @@ export default function WordPuzzleGameView({
                     </div>
                     <h2 className="text-xl font-black text-slate-800">Chưa có câu hỏi nối chữ</h2>
                     <p className="mt-2 text-sm text-slate-500 leading-relaxed">
-                        {error || "Chủ đề này chưa có câu hỏi tự luận để tạo màn chơi game nối chữ."}
+                        {error || "Chủ đề này chưa có câu hỏi trắc nghiệm để tạo màn chơi game nối chữ."}
                     </p>
                     <button
                         type="button"

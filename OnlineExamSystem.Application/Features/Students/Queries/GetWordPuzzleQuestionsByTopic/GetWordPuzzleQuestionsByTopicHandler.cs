@@ -47,12 +47,12 @@ public class GetWordPuzzleQuestionsByTopicHandler
             throw new KeyNotFoundException("Topic không tồn tại hoặc đã bị khóa.");
         }
 
-        // Lấy tất cả câu hỏi dạng điền/tự luận (essay, short_answer, fill_blank) của chủ đề
-        var textQuestions = await _context.Questions
+        // Chỉ lấy câu hỏi trắc nghiệm (single_choice), không lấy đúng/sai và tự luận
+        var mcQuestions = await _context.Questions
             .AsNoTracking()
             .Where(q =>
                 q.TopicId == request.TopicId &&
-                (q.Type == "essay" || q.Type == "short_answer" || q.Type == "fill_blank") &&
+                q.Type == "single_choice" &&
                 q.CorrectAnswer != null &&
                 q.CorrectAnswer != "")
             .OrderBy(q => q.CreatedAt)
@@ -61,9 +61,10 @@ public class GetWordPuzzleQuestionsByTopicHandler
 
         var result = new List<StudentWordPuzzleQuestionDto>();
 
-        foreach (var q in textQuestions)
+        foreach (var q in mcQuestions)
         {
-            var wordAnswer = ExtractEssayWordAnswer(q.CorrectAnswer);
+            var resolvedAnswer = ResolveMultipleChoiceAnswerText(q.CorrectAnswer, q.OptionA, q.OptionB, q.OptionC, q.OptionD);
+            var wordAnswer = ExtractWordAnswer(resolvedAnswer);
             if (string.IsNullOrWhiteSpace(wordAnswer)) continue;
 
             result.Add(new StudentWordPuzzleQuestionDto
@@ -71,8 +72,8 @@ public class GetWordPuzzleQuestionsByTopicHandler
                 Id = q.Id,
                 NoiDung = q.NoiDung,
                 WordAnswer = wordAnswer,
-                DisplayAnswer = !string.IsNullOrWhiteSpace(q.CorrectAnswer) ? q.CorrectAnswer.Trim() : wordAnswer,
-                Hint = !string.IsNullOrWhiteSpace(q.OptionA) ? q.OptionA : "Tìm từ khóa đáp án trong bảng chữ",
+                DisplayAnswer = !string.IsNullOrWhiteSpace(resolvedAnswer) ? resolvedAnswer.Trim() : wordAnswer,
+                Hint = "Tìm đáp án đúng trong bảng",
                 Explanation = q.Explanation,
                 TopicId = topic.Id,
                 TopicName = topic.Name
@@ -82,7 +83,30 @@ public class GetWordPuzzleQuestionsByTopicHandler
         return result;
     }
 
-    private static string ExtractEssayWordAnswer(string? rawAnswer)
+    private static string ResolveMultipleChoiceAnswerText(
+        string? correctAnswer,
+        string? optionA,
+        string? optionB,
+        string? optionC,
+        string? optionD)
+    {
+        var key = (correctAnswer ?? string.Empty).Trim().ToUpperInvariant();
+        var raw = key switch
+        {
+            "A" => optionA,
+            "B" => optionB,
+            "C" => optionC,
+            "D" => optionD,
+            _ => correctAnswer
+        };
+
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+
+        // Loại bỏ tiền tố dạng "A. ", "B) " nếu có trong nội dung đáp án
+        return Regex.Replace(raw.Trim(), @"^[A-Da-d][\.\)\:\-]\s*", "").Trim();
+    }
+
+    private static string ExtractWordAnswer(string? rawAnswer)
     {
         if (string.IsNullOrWhiteSpace(rawAnswer)) return string.Empty;
 
