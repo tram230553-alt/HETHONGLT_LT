@@ -175,6 +175,7 @@ const STRAIGHT_DIRECTIONS: [number, number][] = [
 ];
 
 const FIXED_GRID_SIZE = 6;
+const NUMERIC_GRID_SIZE = 3;
 const FILLER_LETTERS = "AABCDEEEGHIKLMNNNOOPPQRSTTUUVXY";
 const FILLER_DIGITS = "0123456789";
 
@@ -265,7 +266,11 @@ function buildOrthogonalZigZagPath(wordLen: number, size: number): [number, numb
 function generatePuzzleGrid(targetWord: string): { grid: Cell[][]; path: [number, number][] } {
     const cleaned = (targetWord || "").toUpperCase().replace(/[^A-Z0-9À-Ỹ]/g, "");
     const wordLen = Math.max(cleaned.length, 1);
-    const size = FIXED_GRID_SIZE; // Cố định lưới 6x6
+    const isNumericAnswer = /^\d+$/.test(cleaned);
+    // Đáp án số dùng lưới 3x3 (tối đa 9 chữ số), đáp án chữ dùng lưới 6x6
+    const size = isNumericAnswer && wordLen <= NUMERIC_GRID_SIZE * NUMERIC_GRID_SIZE
+        ? NUMERIC_GRID_SIZE
+        : FIXED_GRID_SIZE;
 
     let path: [number, number][] = [];
 
@@ -325,7 +330,6 @@ function generatePuzzleGrid(targetWord: string): { grid: Cell[][]; path: [number
     });
 
     // Nếu đáp án hoàn toàn là chữ số -> chỉ điền số (0-9) vào bảng, không chèn chữ cái; ngược lại chỉ điền chữ cái
-    const isNumericAnswer = /^\d+$/.test(cleaned);
     const fillerPool = isNumericAnswer ? FILLER_DIGITS : FILLER_LETTERS;
 
     const grid: Cell[][] = [];
@@ -832,9 +836,9 @@ export default function WordPuzzleGameView({
                         }`}
                     >
                         <div
-                            className="grid gap-2 sm:gap-2.5"
+                            className={`grid ${grid.length <= 3 ? "gap-3 sm:gap-3.5" : "gap-2 sm:gap-2.5"}`}
                             style={{
-                                gridTemplateColumns: `repeat(${FIXED_GRID_SIZE}, minmax(0, 1fr))`,
+                                gridTemplateColumns: `repeat(${grid.length || FIXED_GRID_SIZE}, minmax(0, 1fr))`,
                             }}
                         >
                             {grid.map((row) =>
@@ -848,7 +852,9 @@ export default function WordPuzzleGameView({
                                             : -1;
                                     const isHinted = hintOrder !== -1;
                                     const cellSizeClass =
-                                        "h-11 w-11 sm:h-13 sm:w-13 text-lg sm:text-2xl rounded-xl";
+                                        grid.length <= 3
+                                            ? "h-16 w-16 sm:h-20 sm:w-20 text-3xl sm:text-4xl rounded-2xl"
+                                            : "h-11 w-11 sm:h-13 sm:w-13 text-lg sm:text-2xl rounded-xl";
 
                                     return (
                                         <div
